@@ -1,101 +1,77 @@
-<!-- <!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Commentaires des participants</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-  <style>
-    body { font-family:Poppins,sans-serif; background:#f0f4f8; padding:24px; }
-    h1 { color:#1565c0; margin-top:0; }
-    .grid { max-width:840px; margin:0 auto; display:grid; gap:12px; }
-    .comment { background:#fff; padding:14px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
-    .meta { font-size:13px; color:#555; margin-bottom:8px; }
-    .nom { font-weight:600; color:#1e88e5; }
-    .avis { font-size:15px; color:#333; white-space:pre-wrap; }
-    .empty { color:#777; text-align:center; padding:20px; }
-  </style>
-</head>
-<body>
-  <h1>💬 Avis des participants</h1>
-  <div id="comments" class="grid"><div class="empty">Chargement des avis...</div></div>
-
-  <script>
-    const SHEETDB_ENDPOINT = "https://sheetdb.io/api/v1/qh3at53j3wyz9?sheet=Avis";// même endpoint (GET)
-    async function loadComments() {
-      try {
-        const res = await fetch(SHEETDB_ENDPOINT, { headers: { "Accept":"application/json" } });
-        const data = await res.json();
-        const container = document.getElementById("comments");
-        container.innerHTML = "";
-        if (!Array.isArray(data) || data.length === 0) {
-          container.innerHTML = '<div class="empty">Aucun avis pour le moment.</div>';
-          return;
-        }
-        data.forEach(item => {
-          const div = document.createElement("div");
-          div.className = "comment";
-          const nom = item.nom || "Anonyme";
-          const rep = item.reponse || "Non précisé";
-          const date = item.date || "";
-          const avis = item.avis || "";
-          div.innerHTML =
-            `<div class="meta"><span class="nom">${nom}</span> — réponse: ${rep} ${date ? " • " + date : ""}</div>
-             <div class="avis">${avis}</div>`;
-          container.appendChild(div);
-        });
-      } catch (e) {
-        document.getElementById("comments").innerHTML = '<div class="empty">Erreur de chargement.</div>';
-      }
-    }
-    loadComments();
-  </script>
-</body>
-</html> -->
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <title>Commentaires des participants</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    body { font-family:Poppins,sans-serif; background:#f0f4f8; padding:24px; }
-    h1 { color:#1565c0; margin-top:0; }
+    body { font-family:Poppins,sans-serif; background:#f0f4f8; padding:24px; margin:0; }
+    h1 { color:#1565c0; margin-top:0; text-align:center; }
     .grid { max-width:840px; margin:0 auto; display:grid; gap:12px; }
-    .comment { background:#fff; padding:14px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+    .comment {
+      background:#fff; padding:14px; border-radius:10px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.08);
+      opacity:0; transform:translateY(20px);
+      animation: fadeInUp 0.6s ease forwards;
+    }
+    @keyframes fadeInUp {
+      from { opacity:0; transform:translateY(30px); }
+      to { opacity:1; transform:translateY(0); }
+    }
     .meta { font-size:13px; color:#555; margin-bottom:8px; }
     .nom { font-weight:600; color:#1e88e5; }
-    .avis { font-size:15px; color:#333; white-space:pre-wrap; margin-bottom:10px; }
+    .avis { font-size:15px; color:#333; white-space:pre-wrap; }
     .empty { color:#777; text-align:center; padding:20px; }
-    .delete { background:#ffebee; color:#c62828; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; }
-    .admin-box { margin-bottom:20px; text-align:center; }
+    .delete {
+      background:#ffebee; color:#c62828; border:none;
+      padding:6px 10px; border-radius:6px; cursor:pointer;
+    }
+    .admin-box { margin:20px auto; text-align:center; display:none; }
     .admin-box input { padding:6px; border:1px solid #ccc; border-radius:6px; }
     .admin-box button { padding:6px 10px; background:#1565c0; color:#fff; border:none; border-radius:6px; cursor:pointer; }
+    .toggle-admin { margin:20px auto; text-align:center; }
+    .toggle-admin button { padding:6px 10px; background:#42a5f5; color:#fff; border:none; border-radius:6px; cursor:pointer; }
+
+    /* ✅ Responsive mobile */
+    @media (max-width:600px) {
+      body { padding:12px; }
+      .comment { padding:12px; }
+      .avis { font-size:14px; }
+      .delete, .toggle-admin button, .admin-box button { font-size:14px; padding:6px 8px; }
+    }
   </style>
 </head>
 <body>
   <h1>💬 Avis des participants</h1>
 
-  <!-- Zone admin -->
-  <div class="admin-box">
+  <!-- Bouton pour afficher la zone admin -->
+  <div class="toggle-admin">
+    <button onclick="showAdminBox()">🔑 Mode admin</button>
+  </div>
+
+  <!-- Zone admin cachée -->
+  <div class="admin-box" id="adminBox">
     <input type="password" id="adminKey" placeholder="Mot de passe admin">
-    <button onclick="setAdmin()">Connexion admin</button>
+    <button onclick="setAdmin()">Connexion</button>
   </div>
 
   <div id="comments" class="grid"><div class="empty">Chargement des avis...</div></div>
 
   <script>
-    // Ton endpoint SheetDB (remplace par le tien)
     const SHEETDB_ENDPOINT = "https://sheetdb.io/api/v1/qh3at53j3wyz9?sheet=Avis";
-
     let isAdmin = false;
+
+    function showAdminBox() {
+      document.getElementById("adminBox").style.display = "block";
+    }
 
     function setAdmin() {
       const key = document.getElementById("adminKey").value;
-      if (key === "HHHHHHH") { // ⚠️ Choisis ton mot de passe secret ici
+      if (key === "MON_SECRET") { // ⚠️ Mets ton mot de passe ici
         isAdmin = true;
         alert("Mode admin activé ✅");
-        loadComments(); // recharge pour afficher les boutons supprimer
+        loadComments();
       } else {
         alert("Mot de passe incorrect ❌");
       }
@@ -116,12 +92,11 @@
           div.className = "comment";
           const nom = item.nom || "Anonyme";
           const rep = item.reponse || "Non précisé";
-          const date = item.date || "";
           const avis = item.avis || "";
-          const id = item.id || ""; // ⚠️ Assure-toi d’avoir une colonne "id" dans ton Sheet
+          const id = item.id || "";
 
           div.innerHTML =
-            `<div class="meta"><span class="nom">${nom}</span> — réponse: ${rep} ${date ? " • " + date : ""}</div>
+            `<div class="meta"><span class="nom">${nom}</span> — réponse: ${rep}</div>
              <div class="avis">${avis}</div>
              ${isAdmin ? `<button class="delete" onclick="deleteComment('${id}')">🗑️ Supprimer</button>` : ""}`;
           container.appendChild(div);
@@ -156,5 +131,8 @@
   </script>
 </body>
 </html>
+
+
+
 
 
